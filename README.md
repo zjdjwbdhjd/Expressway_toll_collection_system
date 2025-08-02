@@ -140,8 +140,8 @@
 
 1. **克隆项目**
    ```bash
-   git clone https://github.com/your-username/highway-toll-system.git
-   cd highway-toll-system
+   git clone https://github.com/zjdjwbdhjd/Expressway_toll_collection_system.git
+   cd Expressway_toll_collection_system
    ```
 
 2. **配置数据库**
@@ -389,15 +389,22 @@ mybatis-plus:
 2. 详细描述问题或建议
 3. 提供复现步骤（如果是bug）
 
+### 相关资源
+
+- 📖 **项目博客**: [高速公路收费管理系统开发笔记](https://blog.csdn.net/m0_74882984/article/details/144874156?spm=1001.2014.3001.5502) - 详细的项目开发过程和功能介绍
+- 📚 **CSDN主页**: [https://blog.csdn.net/m0_74882984?type=blog](https://blog.csdn.net/m0_74882984?type=blog) - 更多技术文章和分享
+
 ## 📄 许可证
 
 本项目采用 MIT 许可证 - 查看 [LICENSE](LICENSE) 文件了解详情。
 
 ## 📞 联系方式
 
-- **项目维护者**: [Your Name]
-- **邮箱**: [your-email@example.com]
-- **项目地址**: https://github.com/your-username/highway-toll-system
+- **项目维护者**: zjdjwbdhjd
+- **邮箱**: [2763194547@qq.com](mailto:2763194547@qq.com)
+- **项目地址**: [https://github.com/zjdjwbdhjd/Expressway_toll_collection_system](https://github.com/zjdjwbdhjd/Expressway_toll_collection_system)
+- **CSDN主页**: [https://blog.csdn.net/m0_74882984?type=blog](https://blog.csdn.net/m0_74882984?type=blog)
+- **项目博客**: [高速公路收费管理系统开发笔记](https://blog.csdn.net/m0_74882984/article/details/144874156?spm=1001.2014.3001.5502)
 
 ## 🙏 致谢
 

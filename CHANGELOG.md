@@ -120,10 +120,8 @@
 感谢所有为这个项目做出贡献的开发者和用户！
 
 ### 主要贡献者
-- [Your Name] - 项目负责人
-- [Contributor 1] - 后端开发
-- [Contributor 2] - 前端开发
-- [Contributor 3] - 测试工程师
+- [zjdjwbdhjd](https://github.com/zjdjwbdhjd) - 项目负责人
+- [zjdjwbdhjd](https://blog.csdn.net/m0_74882984) - 全栈开发
 
 ---
 
@@ -131,6 +129,7 @@
 
 如有问题或建议，请通过以下方式联系：
 
-- 📧 邮箱：your-email@example.com
-- 🐛 Issues：https://github.com/your-username/highway-toll-system/issues
-- 💬 讨论：https://github.com/your-username/highway-toll-system/discussions 
+- 📧 邮箱：2763194547@qq.com
+- 🐛 Issues：https://github.com/zjdjwbdhjd/Expressway_toll_collection_system/issues
+- 💬 讨论：https://github.com/zjdjwbdhjd/Expressway_toll_collection_system/discussions
+- 📖 博客：https://blog.csdn.net/m0_74882984/article/details/144874156 
