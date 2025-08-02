@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>车辆管理</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-image: url('/images/background/user-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card {
+            background-color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="fragments/admin_nav :: navbar(active='vehicles')"></div>
+
+    <div class="container mt-4">
+        <!-- 搜索和添加车辆 -->
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <form id="searchForm" class="form-inline">
+                            <input type="text" class="form-control mr-2" id="searchPlateNumber" placeholder="车牌号">
+                            <select class="form-control mr-2" id="searchType">
+                                <option value="">所有类型</option>
+                                <option value="小型车">小型车</option>
+                                <option value="中型车">中型车</option>
+                                <option value="大型车">大型车</option>
+                                <option value="货车">货车</option>
+                            </select>
+                            <select class="form-control mr-2" id="searchStatus">
+                                <option value="">所有状态</option>
+                                <option value="正常">正常</option>
+                                <option value="禁用">禁用</option>
+                            </select>
+                            <button type="submit" class="btn btn-primary">搜索</button>
+                        </form>
+                    </div>
+                    <div class="col-md-4 text-right">
+                        <button class="btn btn-success" data-toggle="modal" data-target="#addVehicleModal">
+                            <i class="fas fa-plus"></i> 添加车辆
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 车辆列表 -->
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>车牌号</th>
+                                <th>车型</th>
+                                <th>所属用户</th>
+                                <th>状态</th>
+                                <th>注册时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vehicleList">
+                            <tr th:each="vehicle : ${vehicles}">
+                                <td th:text="${vehicle.id}">1</td>
+                                <td th:text="${vehicle.plateNumber}">京A12345</td>
+                                <td th:text="${vehicle.type}">小型车</td>
+                                <td th:text="${vehicle.username}">用户名</td>
+                                <td>
+                                    <span th:class="${vehicle.status == '正常' ? 'badge badge-success' : 'badge badge-danger'}"
+                                          th:text="${vehicle.status}">状态</span>
+                                </td>
+                                <td th:text="${#temporals.format(vehicle.createdAt, 'yyyy-MM-dd HH:mm')}">注册时间</td>
+                                <td>
+                                    <button class="btn btn-sm btn-info" th:attr="onclick=|editVehicle(${vehicle.id})|">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-warning" 
+                                            th:attr="onclick=|toggleVehicleStatus(${vehicle.id}, '${vehicle.status}')|">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" th:attr="onclick=|deleteVehicle(${vehicle.id})|">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加车辆模态框 -->
+    <div class="modal fade" id="addVehicleModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">添加车辆</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="addVehicleForm">
+                        <div class="form-group">
+                            <label>车牌号</label>
+                            <input type="text" class="form-control" name="plateNumber" required>
+                        </div>
+                        <div class="form-group">
+                            <label>车型</label>
+                            <select class="form-control" name="type" required>
+                                <option value="小型车">小型车</option>
+                                <option value="中型车">中型车</option>
+                                <option value="大型车">大型车</option>
+                                <option value="货车">货车</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>所属用户</label>
+                            <select class="form-control" name="userId" required>
+                                <option value="">请选择用户</option>
+                                <option th:each="user : ${users}" 
+                                        th:value="${user.id}" 
+                                        th:text="${user.username}">
+                                </option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitAddVehicle()">添加</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑车辆模态框 -->
+    <div class="modal fade" id="editVehicleModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">编辑车辆</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="editVehicleForm">
+                        <input type="hidden" name="id">
+                        <div class="form-group">
+                            <label>车牌号</label>
+                            <input type="text" class="form-control" name="plateNumber" required>
+                        </div>
+                        <div class="form-group">
+                            <label>车型</label>
+                            <select class="form-control" name="type" required>
+                                <option value="小型车">小型车</option>
+                                <option value="中型车">中型车</option>
+                                <option value="大型车">大型车</option>
+                                <option value="货车">货车</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>所属用户</label>
+                            <select class="form-control" name="userId" required>
+                                <option value="">请选择用户</option>
+                                <option th:each="user : ${users}" 
+                                        th:value="${user.id}" 
+                                        th:text="${user.username}">
+                                </option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitEditVehicle()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 搜索车辆
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const data = {
+                plateNumber: document.getElementById('searchPlateNumber').value,
+                type: document.getElementById('searchType').value,
+                status: document.getElementById('searchStatus').value
+            };
+            
+            console.log('搜索参数:', data);  // 添加调试日志
+            
+            fetch('/admin/vehicles/search?' + new URLSearchParams(data))
+                .then(response => response.json())
+                .then(vehicles => {
+                    console.log('搜索结果:', vehicles);  // 添加调试日志
+                    updateVehicleList(vehicles);
+                })
+                .catch(error => {
+                    console.error('搜索失败:', error);
+                    alert('搜索失败，请重试');
+                });
+        });
+
+        // 添加车辆
+        function submitAddVehicle() {
+            const form = document.getElementById('addVehicleForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            fetch('/admin/vehicles/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('添加成功');
+                    location.reload();
+                } else {
+                    alert(result.message || '添加失败');
+                }
+            });
+        }
+
+        // 编辑车辆
+        function editVehicle(vehicleId) {
+            fetch('/admin/vehicles/' + vehicleId)
+                .then(response => response.json())
+                .then(vehicle => {
+                    const form = document.getElementById('editVehicleForm');
+                    form.id.value = vehicle.id;
+                    form.plateNumber.value = vehicle.plateNumber;
+                    form.type.value = vehicle.type;
+                    form.userId.value = vehicle.userId;
+                    $('#editVehicleModal').modal('show');
+                });
+        }
+
+        function submitEditVehicle() {
+            const form = document.getElementById('editVehicleForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            fetch('/admin/vehicles/update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('更新成功');
+                    location.reload();
+                } else {
+                    alert(result.message || '更新失败');
+                }
+            });
+        }
+
+        // 切换车辆状态
+        function toggleVehicleStatus(vehicleId, currentStatus) {
+            const newStatus = currentStatus === '正常' ? '禁用' : '正常';
+            if (!confirm(`确定要将车辆状态改为${newStatus}吗？`)) {
+                return;
+            }
+            
+            fetch('/admin/vehicles/toggle-status', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    vehicleId: vehicleId,
+                    status: newStatus
+                })
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    location.reload();
+                } else {
+                    alert(result.message || '操作失败');
+                }
+            });
+        }
+
+        // 删除车辆
+        function deleteVehicle(vehicleId) {
+            if (!confirm('确定要删除该车辆吗？此操作不可恢复！')) {
+                return;
+            }
+            
+            fetch('/admin/vehicles/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ vehicleId: vehicleId })
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    location.reload();
+                } else {
+                    alert(result.message || '删除失败');
+                }
+            });
+        }
+
+        // 更新车辆列表
+        function updateVehicleList(vehicles) {
+            const tbody = document.getElementById('vehicleList');
+            tbody.innerHTML = vehicles.map(vehicle => `
+                <tr>
+                    <td>${vehicle.id}</td>
+                    <td>${vehicle.plateNumber}</td>
+                    <td>${vehicle.type}</td>
+                    <td>${vehicle.username}</td>
+                    <td>
+                        <span class="badge badge-${vehicle.status === '正常' ? 'success' : 'danger'}">
+                            ${vehicle.status}
+                        </span>
+                    </td>
+                    <td>${new Date(vehicle.createdAt).toLocaleString()}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info" onclick="editVehicle(${vehicle.id})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-warning" onclick="toggleVehicleStatus(${vehicle.id}, '${vehicle.status}')">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteVehicle(${vehicle.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+    </script>
+</body>
+</html> 

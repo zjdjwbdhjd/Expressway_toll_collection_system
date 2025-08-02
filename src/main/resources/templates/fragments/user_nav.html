@@ -1,0 +1,39 @@
+<nav th:fragment="navbar(active)" class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <a class="navbar-brand" href="#">高速公路收费系统</a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav mr-auto">
+            <li class="nav-item" th:classappend="${active == 'index'} ? 'active'">
+                <a class="nav-link" href="/user/index">
+                    <i class="fas fa-home"></i> 首页
+                </a>
+            </li>
+            <li class="nav-item" th:classappend="${active == 'vehicles'} ? 'active'">
+                <a class="nav-link" href="/user/vehicles">
+                    <i class="fas fa-car"></i> 我的车辆
+                </a>
+            </li>
+            <li class="nav-item" th:classappend="${active == 'records'} ? 'active'">
+                <a class="nav-link" href="/user/records">
+                    <i class="fas fa-history"></i> 通行记录
+                </a>
+            </li>
+            <li class="nav-item" th:classappend="${active == 'violations'} ? 'active'">
+                <a class="nav-link" href="/user/violations">
+                    <i class="fas fa-exclamation-triangle"></i> 违法记录
+                </a>
+            </li>
+            <li class="nav-item" th:classappend="${active == 'appeals'} ? 'active'">
+                <a class="nav-link" href="/user/appeals">
+                    <i class="fas fa-gavel"></i> 我的申诉
+                </a>
+            </li>
+        </ul>
+        <span class="navbar-text mr-3">
+            余额：<span th:text="${session.user.balance + '元'}"></span>
+        </span>
+        <a class="btn btn-outline-light" href="/logout">退出</a>
+    </div>
+</nav> 

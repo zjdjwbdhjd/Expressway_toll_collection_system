@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>信息录入</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-image: url('/images/background/user-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card {
+            background-color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="fragments/admin_nav :: navbar(active='entry')"></div>
+
+    <div class="container mt-4">
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs">
+                    <li class="nav-item">
+                        <a class="nav-link active" id="entry-tab" data-toggle="tab" href="#entry">车辆入站</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="exit-tab" data-toggle="tab" href="#exit">车辆出站</a>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content">
+                    <!-- 车辆入站 -->
+                    <div class="tab-pane fade show active" id="entry">
+                        <form id="entryForm">
+                            <div class="form-group">
+                                <label>车牌号</label>
+                                <input type="text" class="form-control" name="entryPlateNumber" required 
+                                       pattern="^[\u4e00-\u9fa5][A-Z0-9]{6}$" 
+                                       title="请输入正确的车牌号格式，如：京A12345">
+                            </div>
+                            <div class="form-group">
+                                <label>收费站</label>
+                                <select class="form-control" name="entryStationId" required>
+                                    <option value="">请选择收费站</option>
+                                    <option th:each="station : ${stations}" 
+                                            th:value="${station.id}" 
+                                            th:text="${station.name}"></option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-primary" onclick="submitEntry()">提交</button>
+                        </form>
+                    </div>
+
+                    <!-- 车辆出站 -->
+                    <div class="tab-pane fade" id="exit">
+                        <form id="exitForm">
+                            <div class="form-row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="exitPlateNumber">车牌号</label>
+                                    <input type="text" class="form-control" name="plateNumber" required
+                                           pattern="^[\u4e00-\u9fa5][A-Z0-9]{6}$" 
+                                           title="请输入正确的车牌号格式，如：京A12345">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="exitStation">出口收费站</label>
+                                    <select class="form-control" name="stationId" required>
+                                        <option value="">请选择出口站</option>
+                                        <option th:each="station : ${stations}" 
+                                                th:value="${station.id}" 
+                                                th:text="${station.name}">
+                                        </option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-primary" onclick="submitExit()">记录出站</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 入站记录提交
+        document.getElementById('entryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const data = {
+                plateNumber: document.getElementById('entryPlateNumber').value,
+                stationId: document.getElementById('entryStation').value,
+                time: document.getElementById('entryTime').value,
+                type: 'ENTRY'
+            };
+            
+            submitRecord('/admin/passage/entry', data);
+        });
+
+        function submitExit() {
+            const formData = {
+                plateNumber: document.querySelector('[name="plateNumber"]').value,
+                stationId: parseInt(document.querySelector('[name="stationId"]').value)
+            };
+            
+            fetch('/admin/passage/exit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('出站记录成功，费用：' + result.fee + '元');
+                    location.reload();
+                } else {
+                    alert(result.message || '记录失败');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('提交失败，请重试');
+            });
+        }
+
+        function submitEntry() {
+            const formData = {
+                entryPlateNumber: document.querySelector('[name="entryPlateNumber"]').value,
+                entryStationId: document.querySelector('[name="entryStationId"]').value,
+            };
+            
+            fetch('/admin/passage/entry', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('记录成功');
+                    location.reload();
+                } else {
+                    alert(result.message || '记录失败');
+                }
+            });
+        }
+    </script>
+</body>
+</html> 

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>通行记录</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-image: url('/images/background/user-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="fragments/nav :: navbar(active='records')"></div>
+
+    <div class="container mt-4">
+        <h3>通行记录</h3>
+        <div class="card">
+            <div class="card-body">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>车牌号</th>
+                            <th>入口收费站</th>
+                            <th>入口时间</th>
+                            <th>出口收费站</th>
+                            <th>出口时间</th>
+                            <th>费用</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="record : ${records}">
+                            <td th:text="${record.entryPlateNumber}"></td>
+                            <td th:text="${record.entryStationName}"></td>
+                            <td th:text="${#temporals.format(record.entryTime, 'yyyy-MM-dd HH:mm')}"></td>
+                            <td th:text="${record.exitStationName}"></td>
+                            <td th:text="${record.exitTime != null ? #temporals.format(record.exitTime, 'yyyy-MM-dd HH:mm') : '-'}"></td>
+                            <td th:text="${record.fee != null ? record.fee + '元' : '-'}"></td>
+                            <td>
+                                <span class="badge badge-danger" th:if="${record.status == '未支付'}">未支付</span>
+                                <span class="badge badge-success" th:if="${record.status == '已支付'}">已支付</span>
+                                <span class="badge badge-info" th:if="${record.status == '已退款'}">已退款</span>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" 
+                                        th:if="${record.status == '未支付'}"
+                                        th:onclick="'payFee(' + ${record.id} + ')'"
+                                        th:disabled="${session.user.status == '冻结'}">缴费</button>
+                                <button class="btn btn-sm btn-warning" 
+                                        th:if="${record.status == '已支付'}"
+                                        th:onclick="'showRefundModal(' + ${record.id} + ', ' + ${record.fee} + ')'"
+                                        th:disabled="${session.user.status == '冻结'}">申请退款</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="refundModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">申请退款</h5>
+                    <button type="button" class="close" data-dismiss="modal">
+                        <span>&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="refundForm">
+                        <input type="hidden" id="recordId" name="recordId">
+                        <div class="form-group">
+                            <label>退款金额</label>
+                            <input type="number" class="form-control" id="refundAmount" name="refundAmount" 
+                                   step="0.01" required>
+                            <small class="text-muted">最大可退金额：<span id="maxRefund"></span>元</small>
+                        </div>
+                        <div class="form-group">
+                            <label>退款说明</label>
+                            <textarea class="form-control" id="refundReason" name="refundReason" 
+                                    rows="3" required></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitRefund()">确认退款</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function payFee(recordId) {
+            if (confirm('确认缴费？')) {
+                $.post('/user/records/pay/' + recordId, function(response) {
+                    if (response.success) {
+                        alert('缴费成功');
+                        location.reload();
+                    } else {
+                        alert(response.message || '缴费失败');
+                    }
+                });
+            }
+        }
+
+        function showRefundModal(recordId, maxAmount) {
+            $('#recordId').val(recordId);
+            $('#maxRefund').text(maxAmount);
+            $('#refundAmount').attr('max', maxAmount);
+            $('#refundModal').modal('show');
+        }
+
+        function submitRefund() {
+            const data = {
+                recordId: $('#recordId').val(),
+                refundAmount: $('#refundAmount').val(),
+                reason: $('#refundReason').val()
+            };
+
+            if (parseFloat(data.refundAmount) > parseFloat($('#maxRefund').text())) {
+                alert('退款金额不能超过实际支付金额');
+                return;
+            }
+
+            if (confirm('确认退款' + data.refundAmount + '元？')) {
+                $.ajax({
+                    url: '/user/records/refund',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(data),
+                    success: function(response) {
+                        if (response.success) {
+                            alert('退款成功');
+                            $('#refundModal').modal('hide');
+                            location.reload();
+                        } else {
+                            alert(response.message || '退款失败');
+                        }
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html> 

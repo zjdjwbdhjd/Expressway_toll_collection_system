@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>违法申诉审批</title>
+    <div th:replace="fragments/header :: header-css"/>
+</head>
+<body>
+    <div th:replace="fragments/admin_nav :: navbar(active='appeals')"/>
+    
+    <div class="container mt-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-gavel"></i> 违法申诉管理
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>申诉编号</th>
+                                <th>违法类型</th>
+                                <th>申诉人</th>
+                                <th>申诉时间</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="appeal : ${appeals}">
+                                <td th:text="${appeal.id}"></td>
+                                <td th:text="${appeal.violation_type}"></td>
+                                <td th:text="${appeal.user_name}"></td>
+                                <td th:text="${#temporals.format(appeal.created_at, 'yyyy-MM-dd HH:mm')}"></td>
+                                <td>
+                                    <span th:class="${appeal.status == '待处理' ? 'badge badge-warning' : 
+                                                    (appeal.status == '通过' ? 'badge badge-success' : 'badge badge-danger')}"
+                                          th:text="${appeal.status}">
+                                    </span>
+                                </td>
+                                <td>
+                                    <a th:href="@{'/admin/appeals/' + ${appeal.id}}" 
+                                       class="btn btn-sm btn-info">查看</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html> 

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>车辆列表</title>
+</head>
+<body>
+    <table>
+        <tr>
+            <th>车牌号</th>
+            <th>车型</th>
+            <th>创建时间</th>
+        </tr>
+        <tr th:each="vehicle : ${vehicles}">
+            <td th:text="${vehicle.plateNumber}"></td>
+            <td th:text="${vehicle.vehicleType}"></td>
+            <td th:text="${vehicle.createdTime}"></td>
+        </tr>
+    </table>
+</body>
+</html>

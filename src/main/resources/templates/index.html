@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>首页</title>
+    <th:block th:include="layout/header :: head"></th:block>
+    <style>
+        .news-content {
+            font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            word-break: break-all;
+            white-space: normal;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-3">
+        <div class="news-section">
+            <h3 class="chinese-font">今日新闻</h3>
+            <div class="news-content">
+                <!-- 新闻内容 -->
+            </div>
+        </div>
+    </div>
+</body>
+</html>

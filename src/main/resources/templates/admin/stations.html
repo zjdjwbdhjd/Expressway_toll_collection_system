@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>收费站管理</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-image: url('/images/background/user-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card {
+            background-color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="fragments/admin_nav :: navbar(active='stations')"></div>
+
+    <div class="container mt-4">
+        <!-- 搜索和添加收费站 -->
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <form id="searchForm" class="form-inline">
+                            <input type="text" class="form-control mr-2" id="searchName" placeholder="收费站名称">
+                            <select class="form-control mr-2" id="searchStatus">
+                                <option value="">所有状态</option>
+                                <option value="正常">正常</option>
+                                <option value="维护中">维护中</option>
+                                <option value="关闭">关闭</option>
+                            </select>
+                            <button type="submit" class="btn btn-primary">搜索</button>
+                        </form>
+                    </div>
+                    <div class="col-md-4 text-right">
+                        <button class="btn btn-success" data-toggle="modal" data-target="#addStationModal">
+                            <i class="fas fa-plus"></i> 添加收费站
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 收费站列表 -->
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>名称</th>
+                                <th>位置</th>
+                                <th>收费标准</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stationList">
+                            <tr th:each="station : ${stations}">
+                                <td th:text="${station.id}">1</td>
+                                <td th:text="${station.name}">北京南站</td>
+                                <td th:text="${station.location}">北京市大兴区</td>
+                                <td th:text="${station.fee}">0.5元/公里</td>
+                                <td>
+                                    <span th:class="${station.status == '正常' ? 'badge badge-success' : (station.status == '维护中' ? 'badge badge-warning' : 'badge badge-danger')}"
+                                          th:text="${station.status}">状态</span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-info" th:onclick="'editStation(' + ${station.id} + ')'">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" th:onclick="'deleteStation(' + ${station.id} + ')'">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加收费站模态框 -->
+    <div class="modal fade" id="addStationModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">添加收费站</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="addStationForm">
+                        <div class="form-group">
+                            <label>名称</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>位置</label>
+                            <input type="text" class="form-control" name="location" required>
+                        </div>
+                        <div class="form-group">
+                            <label>收费标准（元/公里）</label>
+                            <input type="number" step="0.01" class="form-control" name="fee" required>
+                        </div>
+                        <div class="form-group">
+                            <label>状态</label>
+                            <select class="form-control" name="status" required>
+                                <option value="正常">正常</option>
+                                <option value="维护中">维护中</option>
+                                <option value="关闭">关闭</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitAddStation()">添加</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑收费站模态框 -->
+    <div class="modal fade" id="editStationModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">编辑收费站</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="editStationForm">
+                        <input type="hidden" name="id">
+                        <div class="form-group">
+                            <label>名称</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>位置</label>
+                            <input type="text" class="form-control" name="location" required>
+                        </div>
+                        <div class="form-group">
+                            <label>收费标准（元/公里）</label>
+                            <input type="number" step="0.01" class="form-control" name="fee" required>
+                        </div>
+                        <div class="form-group">
+                            <label>状态</label>
+                            <select class="form-control" name="status" required>
+                                <option value="正常">正常</option>
+                                <option value="维护中">维护中</option>
+                                <option value="关闭">关闭</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitEditStation()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 搜索收费站
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('searchName').value,
+                status: document.getElementById('searchStatus').value
+            };
+            
+            fetch('/admin/stations/search?' + new URLSearchParams(data))
+                .then(response => response.json())
+                .then(stations => {
+                    updateStationList(stations);
+                })
+                .catch(error => {
+                    console.error('搜索失败:', error);
+                    alert('搜索失败，请重试');
+                });
+        });
+
+        // 更新收费站列表
+        function updateStationList(stations) {
+            const tbody = document.getElementById('stationList');
+            tbody.innerHTML = stations.map(station => `
+                <tr>
+                    <td>${station.id}</td>
+                    <td>${station.name}</td>
+                    <td>${station.location}</td>
+                    <td>${station.fee}元/公里</td>
+                    <td>
+                        <span class="badge badge-${station.status === '正常' ? 'success' : (station.status === '维护中' ? 'warning' : 'danger')}">
+                            ${station.status}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-info" onclick="editStation(${station.id})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteStation(${station.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 添加收费站
+        function submitAddStation() {
+            const form = document.getElementById('addStationForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            fetch('/admin/stations/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('添加成功');
+                    location.reload();
+                } else {
+                    alert(result.message || '添加失败');
+                }
+            });
+        }
+
+        // 编辑收费站
+        function editStation(id) {
+            fetch('/admin/stations/' + id)
+                .then(response => response.json())
+                .then(station => {
+                    const form = document.getElementById('editStationForm');
+                    for (let key in station) {
+                        const input = form.elements[key];
+                        if (input) {
+                            input.value = station[key];
+                        }
+                    }
+                    $('#editStationModal').modal('show');
+                });
+        }
+
+        // 提交编辑
+        function submitEditStation() {
+            const form = document.getElementById('editStationForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            fetch('/admin/stations/update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('更新成功');
+                    location.reload();
+                } else {
+                    alert(result.message || '更新失败');
+                }
+            });
+        }
+
+        // 删除收费站
+        function deleteStation(id) {
+            if (confirm('确定要删除这个收费站吗？')) {
+                fetch('/admin/stations/delete', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ stationId: id })
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        alert('删除成功');
+                        location.reload();
+                    } else {
+                        alert(result.message || '删除失败');
+                    }
+                });
+            }
+        }
+
+        function searchStations() {
+            const name = document.getElementById('searchName').value;
+            const status = document.getElementById('searchStatus').value;
+            
+            // 显示加载状态
+            const tbody = document.querySelector('#stationTable tbody');
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center">正在加载数据...</td></tr>';
+            
+            fetch(`/admin/stations/search?name=${name}&status=${status}`)
+                .then(response => response.json())
+                .then(stations => {
+                    if (stations.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" class="text-center">没有找到匹配的收费站</td></tr>';
+                        return;
+                    }
+                    
+                    showStations(stations);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">加载失败，请重试</td></tr>';
+                });
+        }
+    </script>
+</body>
+</html> 

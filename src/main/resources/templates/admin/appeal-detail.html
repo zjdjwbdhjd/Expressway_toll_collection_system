@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>申诉详情</title>
+    <div th:replace="fragments/header :: header-css"/>
+</head>
+<body>
+    <div th:replace="fragments/admin_nav :: navbar(active='appeals')"/>
+    
+    <div class="container mt-4">
+        <div class="card appeal-detail">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-gavel mr-2"></i> 
+                    申诉详情审核
+                    <span class="status-badge status-pending float-right">
+                        <i class="fas fa-clock mr-1"></i>待处理
+                    </span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="table-container">
+                            <div class="table-title">
+                                <h6 class="text-primary mb-3">
+                                    <i class="fas fa-exclamation-triangle mr-2"></i> 
+                                    <span>违法信息</span>
+                                </h6>
+                            </div>
+                            <table class="table table-bordered">
+                                <tr>
+                                    <th>车牌号</th>
+                                    <td th:text="${appeal['plate_number']}"></td>
+                                </tr>
+                                <tr>
+                                    <th>违法类型</th>
+                                    <td th:text="${appeal['violation_type']}"></td>
+                                </tr>
+                                <tr>
+                                    <th>违法描述</th>
+                                    <td th:text="${appeal.violation_description}"></td>
+                                </tr>
+                                <tr>
+                                    <th>罚款金额</th>
+                                    <td th:text="${appeal.fine + '元'}"></td>
+                                </tr>
+                                <tr>
+                                    <th>违法地点</th>
+                                    <td th:text="${appeal.location}"></td>
+                                </tr>
+                                <tr>
+                                    <th>违法时间</th>
+                                    <td th:text="${#temporals.format(appeal.violation_time, 'yyyy-MM-dd HH:mm')}"></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="table-container">
+                            <div class="table-title">
+                                <h6 class="text-primary mb-3">
+                                    <i class="fas fa-file-alt mr-2"></i> 
+                                    <span>申诉信息</span>
+                                </h6>
+                            </div>
+                            <table class="table table-bordered">
+                                <tr>
+                                    <th>申诉人</th>
+                                    <td th:text="${appeal.user_name}"></td>
+                                </tr>
+                                <tr>
+                                    <th>申诉时间</th>
+                                    <td th:text="${#temporals.format(appeal.created_at, 'yyyy-MM-dd HH:mm')}"></td>
+                                </tr>
+                                <tr>
+                                    <th>申诉理由</th>
+                                    <td th:text="${appeal.appeal_reason}"></td>
+                                </tr>
+                                <tr th:if="${appeal['evidence_urls'] != null and appeal['evidence_urls'] != ''}">
+                                    <th>证据材料</th>
+                                    <td>
+                                        <div th:each="url : ${#strings.arraySplit(appeal['evidence_urls'], ',')}">
+                                            <a th:href="${url}" target="_blank" th:text="${url}"></a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="section-divider"></div>
+                
+                <div class="mt-4 appeal-form">
+                    <h6 class="text-primary mb-4">
+                        <i class="fas fa-check-circle mr-2"></i> 
+                        <span>处理结果</span>
+                    </h6>
+                    <form id="handleForm" class="form-inline">
+                        <div class="form-group mr-3">
+                            <select class="form-control" id="status" required>
+                                <option value="">请选择处理结果</option>
+                                <option value="通过">
+                                    <i class="fas fa-check text-success"></i> 通过申诉
+                                </option>
+                                <option value="驳回">
+                                    <i class="fas fa-times text-danger"></i> 驳回申诉
+                                </option>
+                            </select>
+                        </div>
+                        <div class="form-group mr-3 flex-grow-1">
+                            <input type="text" class="form-control w-100" id="reply" 
+                                   placeholder="请输入处理意见" required>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="handleAppeal()">
+                            <i class="fas fa-paper-plane mr-2"></i> 提交处理结果
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        // 获取申诉ID
+        const appealId = [[${appeal.id}]];
+        
+        function handleAppeal() {
+            const status = document.getElementById('status').value;
+            const reply = document.getElementById('reply').value;
+            
+            if (!status || !reply) {
+                alert('请填写完整信息');
+                return;
+            }
+            
+            fetch(`/admin/appeals/${appealId}/handle`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `status=${encodeURIComponent(status)}&reply=${encodeURIComponent(reply)}`
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('处理成功');
+                    location.href = '/admin/appeals';
+                } else {
+                    alert(result.message || '处理失败');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('处理失败，请稍后重试');
+            });
+        }
+    </script>
+</body>
+</html> 

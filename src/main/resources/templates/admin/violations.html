@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>违法管理</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-image: url('/images/background/user-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card {
+            background-color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="fragments/admin_nav :: navbar(active='violations')"></div>
+
+    <div class="container mt-4">
+        <!-- 搜索和添加违法记录 -->
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <form id="searchForm" class="form-inline">
+                            <input type="text" class="form-control mr-2" id="searchPlateNumber" placeholder="车牌号">
+                            <select class="form-control mr-2" id="searchType">
+                                <option value="">所有类型</option>
+                                <option value="超速">超速</option>
+                                <option value="闯红灯">闯红灯</option>
+                                <option value="违规停车">违规停车</option>
+                                <option value="超载">超载</option>
+                                <option value="其他">其他</option>
+                            </select>
+                            <select class="form-control mr-2" id="searchStatus">
+                                <option value="">所有状态</option>
+                                <option value="未缴费">未缴费</option>
+                                <option value="已缴费">已缴费</option>
+                                <option value="申诉中">申诉中</option>
+                            </select>
+                            <button type="submit" class="btn btn-primary">搜索</button>
+                        </form>
+                    </div>
+                    <div class="col-md-4 text-right">
+                        <button class="btn btn-success" data-toggle="modal" data-target="#addViolationModal">
+                            <i class="fas fa-plus"></i> 添加违法记录
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 违法记录列表 -->
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>车牌号</th>
+                                <th>违法类型</th>
+                                <th>违法描述</th>
+                                <th>罚款金额</th>
+                                <th>地点</th>
+                                <th>时间</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="violationList">
+                            <tr th:each="violation : ${violations}">
+                                <td th:text="${violation.id}">1</td>
+                                <td th:text="${violation.plateNumber}">京A12345</td>
+                                <td th:text="${violation.violationType}">超速</td>
+                                <td th:text="${violation.description}">超速50%</td>
+                                <td th:text="${violation.fine != null ? violation.fine + '元' : '-'}">200.00</td>
+                                <td th:text="${violation.location}">京港澳高速K50</td>
+                                <td th:text="${#temporals.format(violation.violationTime, 'yyyy-MM-dd HH:mm')}">2024-01-01 12:00</td>
+                                <td>
+                                    <span th:class="${violation.status == '已缴费' ? 'badge badge-success' : (violation.status == '申诉中' ? 'badge badge-warning' : 'badge badge-danger')}"
+                                          th:text="${violation.status}">状态</span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-info" th:attr="onclick=|editViolation(${violation.id})|">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" th:attr="onclick=|deleteViolation(${violation.id})|">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加违法记录模态框 -->
+    <div class="modal fade" id="addViolationModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">添加违法记录</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="addViolationForm">
+                        <div class="form-group">
+                            <label>车牌号</label>
+                            <input type="text" class="form-control" name="plateNumber" required>
+                        </div>
+                        <div class="form-group">
+                            <label>违法类型</label>
+                            <select class="form-control" name="violationType" required>
+                                <option value="超速">超速</option>
+                                <option value="闯红灯">闯红灯</option>
+                                <option value="违规停车">违规停车</option>
+                                <option value="超载">超载</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>违法描述</label>
+                            <textarea class="form-control" name="description" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>罚款金额</label>
+                            <input type="number" class="form-control" name="fee" required>
+                        </div>
+                        <div class="form-group">
+                            <label>地点</label>
+                            <input type="text" class="form-control" name="location" required>
+                        </div>
+                        <div class="form-group">
+                            <label>违法时间</label>
+                            <input type="datetime-local" class="form-control" name="violationTime" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitAddViolation()">添加</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑违法记录模态框 -->
+    <div class="modal fade" id="editViolationModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">编辑违法记录</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="editViolationForm">
+                        <input type="hidden" name="id">
+                        <input type="hidden" name="vehicleId">
+                        <div class="form-group">
+                            <label>车牌号</label>
+                            <input type="text" class="form-control" name="plateNumber" required readonly>
+                        </div>
+                        <div class="form-group">
+                            <label>违法类型</label>
+                            <select class="form-control" name="violationType" required>
+                                <option value="超速">超速</option>
+                                <option value="闯红灯">闯红灯</option>
+                                <option value="违规停车">违规停车</option>
+                                <option value="超载">超载</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>违法描述</label>
+                            <textarea class="form-control" name="description" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>罚款金额</label>
+                            <input type="number" class="form-control" name="fee" required>
+                        </div>
+                        <div class="form-group">
+                            <label>地点</label>
+                            <input type="text" class="form-control" name="location" required>
+                        </div>
+                        <div class="form-group">
+                            <label>违法时间</label>
+                            <input type="datetime-local" class="form-control" name="violationTime" required>
+                        </div>
+                        <div class="form-group">
+                            <label>状态</label>
+                            <select class="form-control" name="status" required>
+                                <option value="未缴费">未缴费</option>
+                                <option value="已缴费">已缴费</option>
+                                <option value="申诉中">申诉中</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitEditViolation()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 搜索违法记录
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const data = {
+                plateNumber: document.getElementById('searchPlateNumber').value,
+                violationType: document.getElementById('searchType').value,
+                status: document.getElementById('searchStatus').value
+            };
+            
+            fetch('/admin/violations/search?' + new URLSearchParams(data))
+                .then(response => response.json())
+                .then(violations => {
+                    updateViolationList(violations);
+                })
+                .catch(error => {
+                    console.error('搜索失败:', error);
+                    alert('搜索失败，请重试');
+                });
+        });
+
+        // 更新违法记录列表
+        function updateViolationList(violations) {
+            const tbody = document.getElementById('violationList');
+            tbody.innerHTML = violations.map(violation => `
+                <tr>
+                    <td>${violation.id}</td>
+                    <td>${violation.plateNumber}</td>
+                    <td>${violation.violationType}</td>
+                    <td>${violation.description}</td>
+                    <td>${violation.fine != null ? violation.fine + '元' : '-'}</td>
+                    <td>${violation.location}</td>
+                    <td>${new Date(violation.violationTime).toLocaleString()}</td>
+                    <td>
+                        <span class="badge badge-${violation.status === '已缴费' ? 'success' : (violation.status === '申诉中' ? 'warning' : 'danger')}">
+                            ${violation.status}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-info" onclick="editViolation(${violation.id})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteViolation(${violation.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 添加违法记录
+        function submitAddViolation() {
+            const form = document.getElementById('addViolationForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            fetch('/admin/violations/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('添加成功');
+                    location.reload();
+                } else {
+                    alert(result.message || '添加失败');
+                }
+            });
+        }
+
+        // 编辑违法记录
+        function editViolation(id) {
+            fetch('/admin/violations/' + id)
+                .then(response => response.json())
+                .then(violation => {
+                    const form = document.getElementById('editViolationForm');
+                    for (let key in violation) {
+                        const input = form.elements[key];
+                        if (input) {
+                            if (key === 'violationTime') {
+                                input.value = violation[key].substring(0, 16);
+                            } else {
+                                input.value = violation[key];
+                            }
+                        }
+                    }
+                    $('#editViolationModal').modal('show');
+                });
+        }
+
+        // 提交编辑
+        function submitEditViolation() {
+            const form = document.getElementById('editViolationForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            fetch('/admin/violations/update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('更新成功');
+                    location.reload();
+                } else {
+                    alert(result.message || '更新失败');
+                }
+            });
+        }
+
+        // 删除违法记录
+        function deleteViolation(id) {
+            if (confirm('确定要删除这条违法记录吗？')) {
+                fetch('/admin/violations/delete', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ violationId: id })
+                })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        alert('删除成功');
+                        location.reload();
+                    } else {
+                        alert(result.message || '删除失败');
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html> 

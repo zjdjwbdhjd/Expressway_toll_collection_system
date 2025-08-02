@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>管理后台</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.2.2/echarts.min.js"></script>
+    <style>
+        body {
+            background-image: url('/images/background/user-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card {
+            background-color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 20px;
+            transition: transform 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stats-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+        
+        .chart-container {
+            height: 300px;
+        }
+        
+        .alert-card {
+            border-left: 4px solid;
+        }
+        
+        .alert-card.warning {
+            border-left-color: #ffc107;
+        }
+        
+        .alert-card.danger {
+            border-left-color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="fragments/admin_nav :: navbar(active='index')"></div>
+
+    <div class="container mt-4">
+        <!-- 实时监控面板 -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-users stats-icon text-primary"></i>
+                        <h5 class="card-title">当前在线用户</h5>
+                        <h3 class="text-primary" th:text="${onlineUsers}">0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-car stats-icon text-success"></i>
+                        <h5 class="card-title">今日通行车辆</h5>
+                        <h3 class="text-success" th:text="${todayPassageCount}">0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-exclamation-triangle stats-icon text-warning"></i>
+                        <h5 class="card-title">今日违法数</h5>
+                        <h3 class="text-warning" th:text="${todayViolationCount}">0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-money-bill-wave stats-icon text-info"></i>
+                        <h5 class="card-title">今日收费总额</h5>
+                        <h3 class="text-info" th:text="${todayIncome + '元'}">0元</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表和数据分析 -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">收费站流量分布</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="trafficChart" class="chart-container"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">收入趋势分析</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="incomeChart" class="chart-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 实时告警信息 -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">实时告警信息</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert-card warning card mb-3" th:each="alert : ${alerts}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1" th:text="${alert.title}">告警标题</h6>
+                                <p class="mb-0 text-muted" th:text="${alert.message}">告警内容</p>
+                            </div>
+                            <small class="text-muted" th:text="${alert.time}">时间</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 初始化收费站流量分布图表
+        const trafficChart = echarts.init(document.getElementById('trafficChart'));
+        trafficChart.setOption({
+            tooltip: {
+                trigger: 'item',
+                formatter: '{b}: {c} ({d}%)'
+            },
+            series: [{
+                type: 'pie',
+                radius: '70%',
+                data: [
+                    {value: 335, name: '北京南站'},
+                    {value: 310, name: '天津西站'},
+                    {value: 234, name: '河北东站'},
+                    {value: 135, name: '廊坊站'},
+                    {value: 148, name: '北京东站'}
+                ]
+            }]
+        });
+
+        // 初始化收入趋势分析图表
+        const incomeChart = echarts.init(document.getElementById('incomeChart'));
+        incomeChart.setOption({
+            tooltip: {
+                trigger: 'axis'
+            },
+            xAxis: {
+                type: 'category',
+                data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+            },
+            yAxis: {
+                type: 'value'
+            },
+            series: [{
+                data: [820, 932, 901, 934, 1290, 1330, 1320],
+                type: 'line',
+                smooth: true
+            }]
+        });
+
+        // 窗口大小改变时重绘图表
+        window.addEventListener('resize', function() {
+            trafficChart.resize();
+            incomeChart.resize();
+        });
+    </script>
+</body>
+</html> 

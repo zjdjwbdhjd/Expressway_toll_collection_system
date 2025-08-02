@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <nav th:fragment="navbar(active)" class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <a class="navbar-brand" href="#">高速公路收费系统-管理后台</a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav mr-auto">
+                <li class="nav-item" th:classappend="${active == 'index'} ? 'active'">
+                    <a class="nav-link" href="/admin/index">
+                        <i class="fas fa-home"></i> 首页
+                    </a>
+                </li>
+                <li class="nav-item" th:classappend="${active == 'query'} ? 'active'">
+                    <a class="nav-link" href="/admin/query">
+                        <i class="fas fa-search"></i> 信息查询
+                    </a>
+                </li>
+                <li class="nav-item" th:classappend="${active == 'entry'} ? 'active'">
+                    <a class="nav-link" href="/admin/entry">
+                        <i class="fas fa-edit"></i> 信息录入
+                    </a>
+                </li>
+                <li class="nav-item" th:classappend="${active == 'users'} ? 'active'">
+                    <a class="nav-link" href="/admin/users">
+                        <i class="fas fa-users"></i> 用户管理
+                    </a>
+                </li>
+                <li class="nav-item" th:classappend="${active == 'vehicles'} ? 'active'">
+                    <a class="nav-link" href="/admin/vehicles">
+                        <i class="fas fa-car"></i> 车辆管理
+                    </a>
+                </li>
+                <li class="nav-item" th:classappend="${active == 'violations'} ? 'active'">
+                    <a class="nav-link" href="/admin/violations">
+                        <i class="fas fa-exclamation-triangle"></i> 违法管理
+                    </a>
+                </li>
+                <li class="nav-item" th:classappend="${active == 'appeals'} ? 'active'">
+                    <a class="nav-link" href="/admin/appeals">
+                        <i class="fas fa-gavel"></i> 违法申诉审批
+                        <span class="badge badge-warning" th:if="${pendingAppealsCount > 0}"
+                              th:text="${pendingAppealsCount}"></span>
+                    </a>
+                </li>
+                <li class="nav-item" th:classappend="${active == 'stations'} ? 'active'">
+                    <a class="nav-link" href="/admin/stations">
+                        <i class="fas fa-road"></i> 收费站管理
+                    </a>
+                </li>
+                <li class="nav-item" th:classappend="${active == 'monitor'} ? 'active'">
+                    <a class="nav-link" href="/admin/monitor">
+                        <i class="fas fa-chart-line"></i> 车流监控
+                    </a>
+                </li>
+            </ul>
+            <span class="navbar-text mr-3">
+                管理员：<span th:text="${session.user.username}"></span>
+            </span>
+            <a class="btn btn-outline-light" href="/logout">退出</a>
+        </div>
+    </nav>
+</body>
+</html> 

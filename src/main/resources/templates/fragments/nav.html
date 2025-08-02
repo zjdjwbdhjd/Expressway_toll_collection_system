@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <a class="navbar-brand" href="#">高速公路收费系统</a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav mr-auto">
+                <li class="nav-item" th:classappend="${active == 'index'} ? 'active'">
+                    <a class="nav-link" href="/user/index">首页</a>
+                </li>
+                <li class="nav-item" th:classappend="${active == 'vehicles'} ? 'active'">
+                    <a class="nav-link" href="/user/vehicles">我的车辆</a>
+                </li>
+                <li class="nav-item" th:classappend="${active == 'records'} ? 'active'">
+                    <a class="nav-link" href="/user/records">通行记录</a>
+                </li>
+                <li class="nav-item" th:classappend="${active == 'violations'} ? 'active'">
+                    <a class="nav-link" href="/user/violations">违法记录</a>
+                </li>
+            </ul>
+            <span class="navbar-text mr-3">
+                欢迎, <span th:text="${session.user.username}"></span>
+                <span class="badge ml-2" 
+                      th:classappend="${session.user.status == '正常' ? 'badge-success' : 'badge-danger'}"
+                      th:text="${session.user.status}">
+                </span>
+                <span class="text-warning ml-2" th:if="${session.user.status == '冻结'}">
+                    (账户已冻结，仅可查看)
+                </span>
+            </span>
+            <a class="btn btn-outline-light" href="/logout">退出</a>
+        </div>
+    </nav>
+</body>
+</html> 

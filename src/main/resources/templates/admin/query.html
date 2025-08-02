@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>信息查询</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-image: url('/images/background/user-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card {
+            background-color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="fragments/admin_nav :: navbar(active='query')"></div>
+
+    <div class="container mt-4">
+        <div class="card">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs">
+                    <li class="nav-item">
+                        <a class="nav-link active" id="vehicle-tab" data-toggle="tab" href="#vehicle">车辆查询</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="station-tab" data-toggle="tab" href="#station">收费站查询</a>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content">
+                    <!-- 车辆查询 -->
+                    <div class="tab-pane fade show active" id="vehicle">
+                        <form id="vehicleQueryForm">
+                            <div class="form-row">
+                                <div class="col-md-4">
+                                    <label for="plateNumber">车牌号</label>
+                                    <input type="text" class="form-control" id="plateNumber" required
+                                          pattern="^[\u4e00-\u9fa5][A-Z0-9]{6}$"
+                                          title="请输入正确的车牌号格式，如：京A12345">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="vehicleStartDate">开始日期</label>
+                                    <input type="date" class="form-control" id="vehicleStartDate">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="vehicleEndDate">结束日期</label>
+                                    <input type="date" class="form-control" id="vehicleEndDate">
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-primary">查询</button>
+                                </div>
+                            </div>
+                        </form>
+                        <div id="vehicleResults" class="mt-4">
+                            <!-- 查询结果表格 -->
+                            <div class="mt-4">
+                                <table class="table table-striped" id="vehiclePassageTable">
+                                    <thead>
+                                        <tr>
+                                            <th>车牌号</th>
+                                            <th>入站时间</th>
+                                            <th>入站收费站</th>
+                                            <th>出站时间</th>
+                                            <th>出站收费站</th>
+                                            <th>费用</th>
+                                            <th>状态</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- 查询结果将动态插入这里 -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 收费站查询 -->
+                    <div class="tab-pane fade" id="station">
+                        <form id="stationQueryForm">
+                            <div class="form-row">
+                                <div class="col-md-4">
+                                    <label for="stationId">收费站</label>
+                                    <select class="form-control" id="stationId" required>
+                                        <option value="">请选择收费站</option>
+                                        <option th:each="station : ${stations}" 
+                                                th:value="${station.id}" 
+                                                th:text="${station.name}">
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="stationStartDate">开始日期</label>
+                                    <input type="date" class="form-control" id="stationStartDate">
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="stationEndDate">结束日期</label>
+                                    <input type="date" class="form-control" id="stationEndDate">
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-primary">查询</button>
+                                </div>
+                            </div>
+                        </form>
+                        <div id="stationResults" class="mt-4">
+                            <!-- 查询结果表格 -->
+                            <table class="table table-striped" id="stationPassageTable">
+                                <thead>
+                                    <tr>
+                                        <th>车牌号</th>
+                                        <th>入站时间</th>
+                                        <th>入站收费站</th>
+                                        <th>出站时间</th>
+                                        <th>出站收费站</th>
+                                        <th>费用</th>
+                                        <th>状态</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- 查询结果将动态插入这里 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function showPassages(passages, tableId) {
+            const tbody = document.querySelector(`#${tableId} tbody`);
+            tbody.innerHTML = '';
+            
+            if (passages.length === 0) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td colspan="7" class="text-center">没有找到匹配的记录</td>';
+                tbody.appendChild(tr);
+                return;
+            }
+            
+            passages.forEach(passage => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${passage.plate_number || '-'}</td>
+                    <td>${formatDateTime(passage.entry_time) || '-'}</td>
+                    <td>${passage.entry_station_name || '-'}</td>
+                    <td>${formatDateTime(passage.exit_time) || '-'}</td>
+                    <td>${passage.exit_station_name || '-'}</td>
+                    <td>${passage.fee ? passage.fee + '元' : '-'}</td>
+                    <td>${passage.status || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 格式化日期时间
+        function formatDateTime(dateTimeStr) {
+            if (!dateTimeStr) return '-';
+            const date = new Date(dateTimeStr);
+            return date.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function queryVehicle() {
+            const plateNumber = document.getElementById('plateNumber').value;
+            let startDate = document.getElementById('vehicleStartDate').value;
+            let endDate = document.getElementById('vehicleEndDate').value;
+            
+            // 如果日期为空，传递空字符串
+            startDate = startDate || '';
+            endDate = endDate || '';
+            
+            fetch(`/admin/query/vehicle?plateNumber=${plateNumber}&startDate=${startDate}&endDate=${endDate}`)
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        showPassages(result.passages, 'vehiclePassageTable');
+                    } else {
+                        alert(result.message || '查询失败');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('查询失败，请重试');
+                });
+        }
+
+        function queryStation() {
+            const stationId = document.getElementById('stationId').value;
+            let startDate = document.getElementById('stationStartDate').value;
+            let endDate = document.getElementById('stationEndDate').value;
+            
+            if (!stationId) {
+                alert('请选择收费站');
+                return;
+            }
+            
+            // 显示加载提示
+            const tbody = document.querySelector('#stationPassageTable tbody');
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center">正在加载数据...</td></tr>';
+            
+            fetch(`/admin/query/station?stationId=${stationId}&startDate=${startDate}&endDate=${endDate}`)
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        showPassages(result.passages, 'stationPassageTable');
+                        if (result.message) {
+                            alert(result.message);
+                        }
+                    } else {
+                        alert(result.message || '查询失败');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('查询失败，请重试');
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">查询出错，请重试</td></tr>';
+                });
+        }
+
+        // 绑定表单提交事件
+        document.getElementById('vehicleQueryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            queryVehicle();
+        });
+
+        document.getElementById('stationQueryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            queryStation();
+        });
+    </script>
+</body>
+</html> 

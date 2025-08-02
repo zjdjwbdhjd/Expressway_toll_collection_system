@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="alien.learn.ademo.mapper.ViolationMapper">
+    <resultMap id="violationVOMap" type="alien.learn.ademo.vo.ViolationVO">
+        <id property="id" column="id"/>
+        <result property="plateNumber" column="plate_number"/>
+        <result property="violationType" column="violation_type"/>
+        <result property="description" column="description"/>
+        <result property="fine" column="fine"/>
+        <result property="location" column="location"/>
+        <result property="violationTime" column="violation_time"/>
+        <result property="status" column="status"/>
+        <result property="points" column="points"/>
+    </resultMap>
+
+    <select id="searchViolations" resultType="alien.learn.ademo.entity.Violation">
+        SELECT 
+            v.id,
+            v.vehicle_id AS vehicleId,
+            v.violation_type AS violationType,
+            v.description,
+            v.fine,
+            v.location,
+            v.violation_time AS violationTime,
+            v.status,
+            v.points,
+            vh.plate_number AS plateNumber
+        FROM violations v
+        LEFT JOIN vehicles vh ON v.vehicle_id = vh.id
+        WHERE 1=1
+        <if test="userId != null">
+            AND v.vehicle_id IN (SELECT id FROM vehicles WHERE user_id = #{userId})
+        </if>
+        <if test="plateNumber != null and plateNumber != ''">
+            AND vh.plate_number LIKE CONCAT('%', #{plateNumber}, '%')
+        </if>
+        <if test="violationType != null and violationType != ''">
+            AND v.violation_type = #{violationType}
+        </if>
+        <if test="status != null and status != ''">
+            AND v.status = #{status}
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND v.violation_time >= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND v.violation_time &lt;= #{endDate}
+        </if>
+        ORDER BY v.violation_time DESC
+    </select>
+
+    <select id="selectById" resultType="alien.learn.ademo.entity.Violation">
+        SELECT 
+            v.id,
+            v.vehicle_id,
+            v.violation_type,
+            v.description,
+            v.fine,
+            v.location,
+            v.violation_time,
+            v.status,
+            v.points,
+            vh.plate_number
+        FROM violations v
+        LEFT JOIN vehicles vh ON v.vehicle_id = vh.id
+        WHERE v.id = #{id}
+    </select>
+
+    <select id="getViolationDetail" resultType="alien.learn.ademo.entity.Violation">
+        SELECT 
+            v.id,
+            v.vehicle_id,
+            v.violation_type,
+            v.description,
+            v.fine,
+            v.location,
+            v.violation_time,
+            v.status,
+            v.points,
+            vh.plate_number
+        FROM violations v
+        LEFT JOIN vehicles vh ON v.vehicle_id = vh.id
+        WHERE v.id = #{id}
+    </select>
+
+    <update id="updateById">
+        UPDATE violations
+        SET 
+            vehicle_id = #{et.vehicleId},
+            violation_type = #{et.violationType},
+            description = #{et.description},
+            fine = #{et.fine},
+            location = #{et.location},
+            violation_time = #{et.violationTime},
+            status = #{et.status},
+            points = #{et.points}
+        WHERE id = #{et.id}
+    </update>
+</mapper> 

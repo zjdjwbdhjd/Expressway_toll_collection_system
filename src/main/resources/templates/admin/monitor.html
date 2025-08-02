@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>车流量监控</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.2.2/echarts.min.js"></script>
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: #fff;
+        }
+        
+        .monitor-card {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .data-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #00ff00;
+        }
+        
+        .chart-container {
+            height: 350px;
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .alert-item {
+            background-color: rgba(255, 0, 0, 0.2);
+            border-left: 4px solid #ff0000;
+            padding: 10px;
+            margin-bottom: 10px;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .alert-item.warning {
+            background-color: rgba(255, 165, 0, 0.2);
+            border-left-color: #ffa500;
+        }
+        
+        .alert-item.info {
+            background-color: rgba(0, 255, 255, 0.2);
+            border-left-color: #00ffff;
+        }
+        
+        .station-status {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        
+        .status-normal { background-color: #00ff00; }
+        .status-busy { background-color: #ffa500; }
+        .status-congested { background-color: #ff0000; }
+        
+        .small-data-item {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 10px;
+            height: 100%;
+            margin-bottom: 15px;
+        }
+        
+        .small-data-item label {
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            color: #ccc;
+        }
+        
+        .data-value-sm {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #00ff00;
+            margin: 5px 0;
+        }
+        
+        .small-data-item small {
+            font-size: 0.8rem;
+        }
+        
+        .monitor-row {
+            height: 400px;  /* 统一行高 */
+            margin-bottom: 40px;  /* 增加底部间距 */
+        }
+        
+        .monitor-card {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            height: 100%;  /* 让卡片填充满容器高度 */
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chart-container {
+            flex: 1;  /* 让图表容器自动填充剩余空间 */
+            min-height: 0;  /* 防止内容溢出 */
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .alerts-container {
+            flex: 1;  /* 让预警容器自动填充剩余空间 */
+            min-height: 0;  /* 防止内容溢出 */
+            overflow-y: auto;  /* 内容过多时显示滚动条 */
+            max-height: 320px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+        }
+        
+        .alerts-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .alerts-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .alerts-container::-webkit-scrollbar-thumb {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+        
+        .monitor-stats {
+            flex: 1;  /* 让统计数据容器自动填充剩余空间 */
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+        }
+        
+        .monitor-stats .row > div:nth-child(3) .small-data-item,
+        .monitor-stats .row > div:nth-child(4) .small-data-item {
+            margin-bottom: 0;
+        }
+        
+        .monitor-stats .row {
+            margin: 0;
+        }
+        
+        .monitor-stats .col-6 {
+            padding: 8px;
+        }
+        
+        /* 只给非monitor-row中的monitor-card添加底部间距 */
+        .row:not(.monitor-row) .monitor-card {
+            margin-bottom: 20px;
+        }
+        
+        /* 站点详情的间距调整 */
+        #stationDetail {
+            margin-top: 40px;  /* 增加顶部间距 */
+            padding-bottom: 40px;  /* 增加底部内边距，确保有足够的滚动空间 */
+        }
+        
+        /* 确保最后一个卡片没有底部间距 */
+        #stationDetail .monitor-card {
+            margin-bottom: 0;
+        }
+        
+        /* 高峰站点样式优化 */
+        .peak-station-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 15px;
+            padding: 15px;
+            transition: all 0.3s ease;
+        }
+        
+        .peak-station-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }
+        
+        .peak-station-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .peak-station-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #fff;
+        }
+        
+        .peak-station-value {
+            font-size: 15px;
+            color: #00ff00;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .peak-station-value i {
+            margin-right: 4px;
+        }
+        
+        .peak-station-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        
+        .peak-station-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #00ff99);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="fragments/admin_nav :: navbar(active='monitor')"></div>
+
+    <div class="container-fluid mt-4">
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="monitor-card">
+                    <h5><i class="fas fa-road"></i> 收费站选择</h5>
+                    <select class="form-control" id="stationSelect" onchange="loadStationData()">
+                        <option value="">全部收费站</option>
+                        <th:block th:each="station : ${stations}">
+                            <option th:value="${station.id}" th:text="${station.name}"></option>
+                        </th:block>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="row monitor-row">
+            <!-- 左侧实时数据，使用2×2布局 -->
+            <div class="col-md-3">
+                <div class="monitor-card">
+                    <h5><i class="fas fa-tachometer-alt"></i> 实时监控</h5>
+                    <div class="monitor-stats">
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <div class="small-data-item">
+                                    <label><i class="fas fa-car"></i> 车流量</label>
+                                    <div class="data-value-sm" id="totalVehicles">0</div>
+                                    <small class="text-muted">最近5分钟</small>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="small-data-item">
+                                    <label><i class="fas fa-tachometer-alt"></i> 平均车速</label>
+                                    <div class="data-value-sm" id="avgSpeed">0 km/h</div>
+                                    <small class="text-muted">最近5分钟</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="small-data-item">
+                                    <label><i class="fas fa-arrow-up"></i> 最高车速</label>
+                                    <div class="data-value-sm" id="maxSpeed">0 km/h</div>
+                                    <small class="text-muted">最近5分钟</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="small-data-item">
+                                    <label><i class="fas fa-arrow-down"></i> 最低车速</label>
+                                    <div class="data-value-sm" id="minSpeed">0 km/h</div>
+                                    <small class="text-muted">最近5分钟</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 车流量图表 -->
+            <div class="col-md-6">
+                <div class="monitor-card">
+                    <h5><i class="fas fa-chart-line"></i> 车流量趋势</h5>
+                    <div class="chart-container" id="flowChart"></div>
+                </div>
+            </div>
+
+            <!-- 预警信息 -->
+            <div class="col-md-3">
+                <div class="monitor-card">
+                    <h5><i class="fas fa-exclamation-triangle"></i> 实时预警</h5>
+                    <div class="alerts-container" id="alertsContainer">
+                        <!-- 预警信息将在这里动态显示 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 高峰站点 -->
+            <div class="col-md-6">
+                <div class="monitor-card">
+                    <div id="peakStationsContainer">
+                        <!-- 高峰站点数据将在这里动态显示 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 收费站状态 -->
+            <div class="col-md-6">
+                <div class="monitor-card">
+                    <h5><i class="fas fa-list"></i> 收费站状态</h5>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover">
+                            <thead>
+                                <tr>
+                                    <th>收费站</th>
+                                    <th>当前状态</th>
+                                    <th>车流量</th>
+                                    <th>拥堵指数</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stationStatus">
+                                <!-- 收费站状态将在这里动态显示 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row" id="stationDetail" style="display: none;">
+            <div class="col-md-12">
+                <div class="monitor-card">
+                    <h5><i class="fas fa-info-circle"></i> 站点详情</h5>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="data-item">
+                                <label>当前车流量</label>
+                                <div class="data-value" id="stationFlow">0</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="data-item">
+                                <label>平均车速</label>
+                                <div class="data-value" id="stationSpeed">0 km/h</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="data-item">
+                                <label>拥堵等级</label>
+                                <div class="data-value" id="congestionLevel">畅通</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="data-item">
+                                <label>预警数量</label>
+                                <div class="data-value" id="alertCount">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 初始化图表
+        const flowChart = echarts.init(document.getElementById('flowChart'));
+        
+        // 加载站点数据
+        function loadStationData() {
+            const stationId = document.getElementById('stationSelect').value;
+            if (!stationId) {
+                document.getElementById('stationDetail').style.display = 'none';
+                // 显示所有站点的汇总数据
+                fetch('/admin/monitor/real-time-data')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.error) {
+                            console.error(data.error);
+                            return;
+                        }
+                        
+                        // 直接使用后端返回的24小时趋势数据
+                        updateFlowChart(data.hourlyData, '全部收费站24小时车流量趋势');
+                        
+                        // 更新其他实时数据
+                        updateRealTimeData();
+                    })
+                    .catch(error => {
+                        console.error('获取实时数据失败:', error);
+                    });
+                return;
+            }
+            
+            document.getElementById('stationDetail').style.display = 'block';
+            
+            fetch(`/admin/monitor/station/${stationId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        alert(data.error);
+                        return;
+                    }
+                    
+                    try {
+                        // 更新站点详细信息
+                        document.getElementById('stationFlow').textContent = data.currentFlow || 0;
+                        document.getElementById('stationSpeed').textContent = 
+                            (data.avgSpeed ? data.avgSpeed.toFixed(1) : '0') + ' km/h';
+                        document.getElementById('congestionLevel').textContent = 
+                            data.congestionLevel || '正常';
+                        document.getElementById('alertCount').textContent = 
+                            (data.alerts ? data.alerts.length : 0);
+                        
+                        // 更新车流量趋势图
+                        if (data.hourlyData && data.hourlyData.length > 0) {
+                            updateFlowChart(data.hourlyData);
+                        }
+                        
+                        // 更新预警信息
+                        if (data.alerts) {
+                            updateAlerts(data.alerts);
+                        }
+                    } catch (e) {
+                        console.error('Error updating UI:', e);
+                        alert('更新界面时出错：' + e.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching station data:', error);
+                    alert('获取站点数据失败：' + error.message);
+                });
+        }
+        
+        // 更新车流量趋势图
+        function updateFlowChart(hourlyData, title = '车流量趋势') {
+            if (!hourlyData || hourlyData.length === 0) {
+                console.warn('No hourly data available');
+                return;
+            }
+
+            const hours = hourlyData.map(item => item.hour || '00:00');
+            const flows = hourlyData.map(item => item.flow || 0);
+            
+            flowChart.setOption({
+                title: { 
+                    text: title, 
+                    textStyle: { color: '#fff' } 
+                },
+                tooltip: { 
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        return `${params[0].name}<br/>
+                               车流量: ${params[0].value} 辆`;
+                    }
+                },
+                xAxis: { 
+                    type: 'category',
+                    data: hours,
+                    axisLabel: { 
+                        color: '#fff',
+                        rotate: 45
+                    }
+                },
+                yAxis: { 
+                    type: 'value',
+                    axisLabel: { color: '#fff' },
+                    name: '车流量(辆)',
+                    nameTextStyle: { color: '#fff' }
+                },
+                series: [{
+                    data: flows,
+                    type: 'line',
+                    smooth: true,
+                    lineStyle: { color: '#00ff00' },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{
+                            offset: 0,
+                            color: 'rgba(0, 255, 0, 0.3)'
+                        }, {
+                            offset: 1,
+                            color: 'rgba(0, 255, 0, 0.1)'
+                        }])
+                    }
+                }]
+            });
+        }
+        
+        // 更新预警信息
+        function updateAlerts(alerts) {
+            const alertsContainer = document.getElementById('alertsContainer');
+            alertsContainer.innerHTML = alerts.map(alert => `
+                <div class="alert-item ${alert.level}">
+                    <strong>${alert.type}</strong>
+                    <p class="mb-1">${alert.message}</p>
+                    <small class="text-muted">${alert.time}</small>
+                </div>
+            `).join('');
+        }
+        
+        // 更新实时数据
+        function updateRealTimeData() {
+            fetch('/admin/monitor/real-time-data')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        console.error(data.error);
+                        return;
+                    }
+                    
+                    // 更新数字
+                    document.getElementById('totalVehicles').textContent = data.totalVehicles;
+                    document.getElementById('avgSpeed').textContent = data.avgSpeed.toFixed(1) + ' km/h';
+                    document.getElementById('maxSpeed').textContent = data.maxSpeed.toFixed(1) + ' km/h';
+                    document.getElementById('minSpeed').textContent = data.minSpeed.toFixed(1) + ' km/h';
+                    
+                    // 更新预警信息
+                    updateAlerts(data.alerts);
+                    
+                    // 更新收费站状态表格
+                    updateStationStatus(data.stationFlow);
+                    
+                    // 更新高峰站点图表
+                    updatePeakStationsChart(data.peakStations);
+                    
+                    // 更新时间戳
+                    document.getElementById('lastUpdate').textContent = 
+                        '最后更新: ' + data.timestamp;
+                })
+                .catch(error => {
+                    console.error('获取实时数据失败:', error);
+                });
+        }
+        
+        // 每5秒更新一次数据
+        setInterval(updateRealTimeData, 5000);
+        
+        // 更新收费站状态表格
+        function updateStationStatus(stationFlow) {
+            const stationStatus = document.getElementById('stationStatus');
+            stationStatus.innerHTML = stationFlow.map(station => {
+                const statusClass = getStatusClassBySpeed(station.avgSpeed, station.vehicleCount);
+                const statusText = getStatusTextBySpeed(station.avgSpeed, station.vehicleCount);
+                return `
+                    <tr>
+                        <td>
+                            <span class="station-status status-${statusClass}"></span>
+                            ${station.name}
+                        </td>
+                        <td>${statusText}</td>
+                        <td>${station.vehicleCount}</td>
+                        <td>${station.avgSpeed.toFixed(1)} km/h</td>
+                        <td>
+                            <div class="progress" style="height: 5px;">
+                                <div class="progress-bar bg-${statusClass}" 
+                                     style="width: ${getCongestionRate(station.vehicleCount)}%">
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        // 更新高峰站点图表
+        function updatePeakStationsChart(peakStations) {
+            const container = document.getElementById('peakStationsContainer');
+            const maxValue = Math.max(...peakStations.map(station => station.value));
+            
+            container.innerHTML = `
+                <h5 class="mb-3"><i class="fas fa-chart-bar"></i> 高峰站点TOP5</h5>
+                ${peakStations.map(station => `
+                    <div class="peak-station-item">
+                        <div class="peak-station-header">
+                            <span class="peak-station-name">${station.name}</span>
+                            <span class="peak-station-value">
+                                <i class="fas fa-car"></i> ${station.value}辆
+                                <i class="fas fa-tachometer-alt ml-2"></i> ${station.speed.toFixed(1)}km/h
+                            </span>
+                        </div>
+                        <div class="peak-station-bar">
+                            <div class="peak-station-progress" 
+                                 style="width: ${(station.value / maxValue * 100)}%">
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+        }
+        
+        function getStatusClass(count) {
+            if (count > 6) return 'danger';
+            if (count > 4) return 'warning';
+            return 'success';
+        }
+        
+        function getStatusText(count) {
+            if (count > 6) return '拥堵';
+            if (count > 4) return '繁忙';
+            return '正常';
+        }
+        
+        function getCongestionLevel(flowData) {
+            const count = flowData.vehicleCount || 0;
+            const speed = flowData.avgSpeed || 0;
+            
+            // 根据车流量和速度综合判断
+            if (count > 6 || speed < 40) return '严重拥堵';
+            if (count > 4 || speed < 60) return '中度拥堵';
+            if (count > 3 || speed < 80) return '轻度拥堵';
+            return '畅通';
+        }
+        
+        function generateStationAlerts(stationId, flowData) {
+            const alerts = [];
+            const count = flowData.vehicleCount || 0;
+            const speed = flowData.avgSpeed || 0;
+            const now = new Date().toLocaleTimeString();
+
+            // 车流量预警
+            if (count > 6) {
+                alerts.push({
+                    type: '拥堵预警',
+                    level: 'danger',
+                    message: '当前车流量过大，建议车辆绕行',
+                    time: now
+                });
+            } else if (count > 4) {
+                alerts.push({
+                    type: '车流预警',
+                    level: 'warning',
+                    message: '车流量较大，请注意控制车距',
+                    time: now
+                });
+            }
+
+            // 速度预警
+            if (speed > 100) {
+                alerts.push({
+                    type: '超速预警',
+                    level: 'danger',
+                    message: '多辆车辆超速，请加强监控',
+                    time: now
+                });
+            } else if (speed < 40) {
+                alerts.push({
+                    type: '低速预警',
+                    level: 'warning',
+                    message: '车辆通行速度过慢，可能存在拥堵',
+                    time: now
+                });
+            }
+
+            return alerts;
+        }
+        
+        // 新增：根据速度和车流量判断状态
+        function getStatusClassBySpeed(speed, count) {
+            if (speed < 40 || count > 6) return 'danger';
+            if (speed < 60 || count > 4) return 'warning';
+            return 'success';
+        }
+        
+        function getStatusTextBySpeed(speed, count) {
+            if (speed < 40 || count > 6) return '严重拥堵';
+            if (speed < 60 || count > 4) return '中度拥堵';
+            if (speed < 80 || count > 3) return '轻度拥堵';
+            return '畅通';
+        }
+        
+        // 修改拥堵率计算
+        function getCongestionRate(count) {
+            return Math.min((count / 8) * 100, 100);
+        }
+        
+        // 定时更新数据
+        updateRealTimeData();
+        setInterval(updateRealTimeData, 30000);
+        
+        // 窗口大小改变时重绘图表
+        window.addEventListener('resize', function() {
+            flowChart.resize();
+        });
+        
+        // 初始化时加载所有站点数据
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStationData();  // 初始加载所有站点数据
+        });
+    </script>
+</body>
+</html> 

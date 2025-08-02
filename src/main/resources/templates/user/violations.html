@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>违法记录</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-image: url('/images/background/user-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .navbar {
+            background-color: rgba(33, 37, 41, 0.85) !important;
+        }
+        
+        .card {
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="fragments/nav :: navbar(active='violations')"></div>
+
+    <div class="container mt-4">
+        <h3>违法记录</h3>
+        <div class="card mb-4">
+            <div class="card-body">
+                <form id="searchForm" class="form-inline" onsubmit="event.preventDefault(); searchViolations();">
+                    <div class="form-group mx-sm-3 mb-2">
+                        <input type="text" class="form-control" name="plateNumber" 
+                               placeholder="车牌号">
+                    </div>
+                    <div class="form-group mx-sm-3 mb-2">
+                        <select class="form-control" name="violationType">
+                            <option value="">违法类型</option>
+                            <option th:each="type : ${violationTypes}" 
+                                    th:value="${type}" 
+                                    th:text="${type}">超速</option>
+                        </select>
+                    </div>
+                    <div class="form-group mx-sm-3 mb-2">
+                        <select class="form-control" name="status">
+                            <option value="">处理状态</option>
+                            <option value="未处理">未处理</option>
+                            <option value="已处理">已处理</option>
+                            <option value="申诉中">申诉中</option>
+                            <option value="申诉通过">申诉通过</option>
+                            <option value="已缴费">已缴费</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary mb-2">搜索</button>
+                </form>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>车牌号</th>
+                            <th>违法类型</th>
+                            <th>违法描述</th>
+                            <th>罚款金额</th>
+                            <th>违法地点</th>
+                            <th>违法时间</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="violation : ${violations}">
+                            <td th:text="${violation.plateNumber}">京A12345</td>
+                            <td th:text="${violation.violationType}">超速</td>
+                            <td th:text="${violation.description}">车速超过限速40%</td>
+                            <td th:text="${violation.fine + '元'}">200元</td>
+                            <td th:text="${violation.location}">京港澳高速K102处</td>
+                            <td th:text="${#temporals.format(violation.violationTime, 'yyyy-MM-dd HH:mm')}">2024-01-15 14:30</td>
+                            <td>
+                                <span th:if="${violation.status == '未处理'}" class="badge badge-danger">未处理</span>
+                                <span th:if="${violation.status == '已处理'}" class="badge badge-success">已处理</span>
+                                <span th:if="${violation.status == '申诉中'}" class="badge badge-warning">申诉中</span>
+                                <span th:if="${violation.status == '申诉通过'}" class="badge badge-info">申诉通过</span>
+                                <span th:if="${violation.status == '已缴费'}" class="badge badge-primary">已缴费</span>
+                            </td>
+                            <td>
+                                <div th:if="${violation.status == '未处理'}">
+                                    <button class="btn btn-sm btn-primary" 
+                                            th:onclick="'payViolation(' + ${violation.id} + ')'"
+                                            th:disabled="${session.user.status == '冻结'}">缴费</button>
+                                    <button class="btn btn-sm btn-warning" 
+                                            th:onclick="'showAppealModal(' + ${violation.id} + ')'"
+                                            th:disabled="${session.user.status == '冻结'}">申诉</button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">违法类型统计</div>
+                    <div class="card-body">
+                        <canvas id="typeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">月度违法趋势</div>
+                    <div class="card-body">
+                        <canvas id="monthChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 申诉模态框 -->
+    <div class="modal fade" id="appealModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">提交申诉</h5>
+                    <button type="button" class="close" data-dismiss="modal">
+                        <span>&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="appealForm" onsubmit="return false;">
+                        <input type="hidden" id="violationId">
+                        <div class="form-group">
+                            <label>申诉理由</label>
+                            <textarea class="form-control" id="appealReason" rows="3" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>证据材料（可选）</label>
+                            <input type="file" class="form-control-file" id="evidenceFiles" multiple>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitAppeal()"
+                            th:disabled="${session.user.status == '冻结'}">提交</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/4.5.3/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        function showAppealModal(violationId) {
+            $('#violationId').val(violationId);
+            $('#appealModal').modal('show');
+        }
+
+        function submitAppeal() {
+            const formData = new FormData();
+            formData.append('violationId', $('#violationId').val());
+            formData.append('appealReason', $('#appealReason').val());
+            
+            const files = $('#evidenceFiles')[0].files;
+            for (let i = 0; i < files.length; i++) {
+                formData.append('files', files[i]);
+            }
+            
+            fetch('/user/violations/appeal', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(response => {
+                if (response.success) {
+                    alert('申诉提交成功');
+                    $('#appealModal').modal('hide');
+                    location.reload();
+                } else {
+                    alert('申诉提交失败：' + response.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('申诉提交失败，请稍后重试');
+            });
+        }
+
+        function payViolation(id) {
+            if (confirm('确认缴费？')) {
+                fetch('/user/violations/pay?id=' + id, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    }
+                })
+                .then(response => response.json())
+                .then(response => {
+                    if (response.success) {
+                        alert('缴费成功');
+                        location.reload();
+                    } else {
+                        alert(response.message || '缴费失败');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('缴费失败，请稍后重试');
+                });
+            }
+        }
+
+        function searchViolations() {
+            const formData = new FormData(document.getElementById('searchForm'));
+            const params = new URLSearchParams(formData);
+            
+            fetch('/user/violations/search?' + params.toString())
+                .then(response => response.json())
+                .then(data => {
+                    const tbody = document.querySelector('table tbody');
+                    tbody.innerHTML = data.map(violation => `
+                        <tr>
+                            <td>${violation.plateNumber}</td>
+                            <td>${violation.violationType}</td>
+                            <td>${violation.description}</td>
+                            <td>${violation.fine}元</td>
+                            <td>${violation.location}</td>
+                            <td>${formatDateTime(violation.violationTime)}</td>
+                            <td>
+                                ${getStatusBadge(violation.status)}
+                            </td>
+                            <td>
+                                ${getActionButtons(violation)}
+                            </td>
+                        </tr>
+                    `).join('');
+                });
+        }
+
+        function formatDateTime(dateTime) {
+            return new Date(dateTime).toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function getStatusBadge(status) {
+            switch(status) {
+                case '未缴费':
+                    return '<span class="badge badge-danger">未缴费</span>';
+                case '已缴费':
+                    return '<span class="badge badge-success">已缴费</span>';
+                case '申诉中':
+                    return '<span class="badge badge-warning">申诉中</span>';
+                default:
+                    return '<span class="badge badge-secondary">' + status + '</span>';
+            }
+        }
+
+        function getActionButtons(violation) {
+            let buttons = '';
+            if (violation.status === '未处理') {
+                buttons += `
+                    <button class="btn btn-sm btn-primary" 
+                            onclick="payViolation(${violation.id})">
+                        缴费
+                    </button>
+                    <button class="btn btn-sm btn-primary" 
+                            onclick="showAppealModal(${violation.id})">
+                        申诉
+                    </button>
+                `;
+            } else {
+                buttons += `<span class="${getStatusClass(violation.status)}">${violation.status}</span>`;
+            }
+            return buttons;
+        }
+
+        function getStatusClass(status) {
+            switch (status) {
+                case '申诉通过': return 'text-success';
+                case '申诉驳回': return 'text-danger';
+                default: return '';
+            }
+        }
+
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            searchViolations();
+        });
+
+        document.querySelector('button[onclick="searchViolations()"]').addEventListener('click', function(e) {
+            e.preventDefault();
+            searchViolations();
+        });
+
+        // 加载统计数据
+        function loadStats() {
+            fetch('/user/violations/stats')
+                .then(response => response.json())
+                .then(data => {
+                    // 类型统计图
+                    new Chart(document.getElementById('typeChart'), {
+                        type: 'pie',
+                        data: {
+                            labels: Object.keys(data.typeStats),
+                            datasets: [{
+                                data: Object.values(data.typeStats),
+                                backgroundColor: ['#ff6384', '#36a2eb', '#cc65fe']
+                            }]
+                        }
+                    });
+
+                    // 月度趋势图
+                    new Chart(document.getElementById('monthChart'), {
+                        type: 'line',
+                        data: {
+                            labels: Object.keys(data.monthStats),
+                            datasets: [{
+                                label: '违法次数',
+                                data: Object.values(data.monthStats),
+                                borderColor: '#36a2eb'
+                            }]
+                        }
+                    });
+                });
+        }
+
+        // 页面加载完成后加载统计数据
+        document.addEventListener('DOMContentLoaded', loadStats);
+    </script>
+</body>
+</html> 

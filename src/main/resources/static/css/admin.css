@@ -1,0 +1,218 @@
+/* 管理员界面通用样式 */
+body {
+    background-color: #f8f9fa;  /* 浅灰色背景 */
+    background-image: url('../images/background/user-bg.jpg');
+    background-size: cover;
+    background-attachment: fixed;
+}
+
+.content-wrapper {
+    padding: 20px;
+}
+
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    margin-bottom: 20px;
+    background-color: rgba(255, 255, 255, 0.95);  /* 半透明白色背景 */
+}
+
+.card-header {
+    background-color: rgba(255, 255, 255, 0.9);
+    border-bottom: 1px solid rgba(0,0,0,.125);
+    font-weight: bold;
+}
+
+/* 申诉审批页面特定样式 */
+.appeal-detail {
+    background-color: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border: none;
+}
+
+.appeal-detail .card-header {
+    background: linear-gradient(45deg, #2196F3, #1976D2);
+    color: white;
+    border-radius: 8px;
+    padding: 15px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(33, 150, 243, 0.3);
+}
+
+.appeal-detail .table-container {
+    background-color: #ffffff;  /* 纯白色背景 */
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.appeal-detail .table {
+    background-color: #f8f9fa;  /* 浅灰色背景 */
+    margin-bottom: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #dee2e6;
+}
+
+.appeal-detail .table th {
+    width: 120px;
+    background-color: #e9ecef;  /* 更深的灰色背景 */
+    color: #1976D2;
+    font-weight: 600;
+    border-color: #dee2e6;
+    padding: 15px;
+}
+
+.appeal-detail .table td {
+    border-color: #dee2e6;
+    padding: 15px;
+    background-color: #ffffff;
+}
+
+.appeal-form {
+    background-color: rgba(255, 255, 255, 0.95);
+    border-radius: 8px;
+    padding: 25px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    margin-top: 30px;
+}
+
+.appeal-form h6 {
+    color: #1976D2;
+    margin-bottom: 20px;
+    font-weight: 600;
+}
+
+.appeal-form .form-control {
+    border-radius: 6px;
+    border: 1px solid #e0e0e0;
+    padding: 10px 15px;
+    transition: all 0.3s ease;
+}
+
+.appeal-form .form-control:focus {
+    border-color: #2196F3;
+    box-shadow: 0 0 0 0.2rem rgba(33, 150, 243, 0.25);
+}
+
+.appeal-form select.form-control {
+    padding-right: 30px;
+    background-image: url("data:image/svg+xml,...");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 12px;
+}
+
+.appeal-form .btn-primary {
+    background: linear-gradient(45deg, #2196F3, #1976D2);
+    border: none;
+    padding: 10px 25px;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(33, 150, 243, 0.3);
+}
+
+.appeal-form .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(33, 150, 243, 0.4);
+}
+
+.evidence-link {
+    color: #2196F3;
+    text-decoration: none;
+    display: block;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    background-color: rgba(33, 150, 243, 0.1);
+    border-radius: 4px;
+    transition: all 0.3s ease;
+}
+
+.evidence-link:hover {
+    color: #1976D2;
+    text-decoration: none;
+    background-color: rgba(33, 150, 243, 0.2);
+    transform: translateX(5px);
+}
+
+/* 状态标签样式 */
+.status-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.status-pending {
+    background-color: rgba(255, 152, 0, 0.2);
+    color: #f57c00;
+}
+
+.status-approved {
+    background-color: rgba(76, 175, 80, 0.2);
+    color: #388e3c;
+}
+
+.status-rejected {
+    background-color: rgba(244, 67, 54, 0.2);
+    color: #d32f2f;
+}
+
+/* 分隔线样式 */
+.section-divider {
+    margin: 30px 0;
+    border-top: 2px dashed rgba(33, 150, 243, 0.2);
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+    .appeal-detail {
+        padding: 15px;
+    }
+    
+    .appeal-form {
+        padding: 20px;
+    }
+    
+    .form-inline {
+        flex-direction: column;
+    }
+    
+    .form-inline .form-group {
+        margin: 0 0 15px 0;
+        width: 100%;
+    }
+} 
+
+/* 表格容器样式 */
+.table-container {
+    background-color: rgba(255, 255, 255, 0.98);
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+}
+
+/* 表格容器的悬停效果 */
+.table-container:hover {
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+    transition: box-shadow 0.3s ease;
+} 
+
+/* 表格标题样式 */
+.appeal-detail .table-title {
+    margin-bottom: 15px;
+}
+
+.appeal-detail .table-title h6 {
+    color: #1976D2;
+    font-weight: 600;
+    margin: 0;
+} 

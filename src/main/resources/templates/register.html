@@ -1,0 +1,39 @@
+<script>
+    function register() {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const role = document.getElementById('role').value;
+        const adminCode = document.getElementById('adminCode').value;
+        
+        if (!username || !password) {
+            alert('请填写完整信息');
+            return;
+        }
+        
+        fetch('/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                username: username,
+                password: password,
+                role: role,
+                adminCode: adminCode
+            })
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert('注册成功，请登录');
+                location.href = '/login';
+            } else {
+                alert(result.message || '注册失败');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('注册失败，请重试');
+        });
+    }
+</script> 
